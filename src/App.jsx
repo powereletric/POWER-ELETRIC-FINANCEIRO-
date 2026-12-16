@@ -46,6 +46,20 @@ function parseValorBR(str) {
 const todayISO = () => new Date().toISOString().slice(0, 10);
 // Novo início oficial do controle financeiro — julho/agosto ficam como histórico, não somem, só saem da visão padrão
 const CORTE_HISTORICO = "2026-09-01";
+
+/* O Supabase devolve no máximo 1.000 linhas por consulta. Busca os lançamentos em páginas
+   para nenhum ficar de fora dos saldos. A ordem por id desempata lançamentos do mesmo dia. */
+async function fetchAllTransactions() {
+  const PAGINA = 1000;
+  const todos = [];
+  for (let de = 0; ; de += PAGINA) {
+    const { data, error } = await supabase.from("transactions").select("*")
+      .order("date", { ascending: false }).order("id").range(de, de + PAGINA - 1);
+    if (error) return { data: null, error };
+    todos.push(...data);
+    if (data.length < PAGINA) return { data: todos, error: null };
+  }
+}
 const fmtDate = (iso) => { if (!iso) return "—"; const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
 const monthLabel = (m, y) => new Date(y, m - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
 
@@ -973,8 +987,9 @@ function GilmarReembolsoCard({ transactions, accounts, month, year }) {
   };
   const validas = transactions.filter((t) => (t.date || "") >= CORTE_HISTORICO);
   const doMes = validas.filter((t) => t.date >= inicio && t.date < prox);
-  const pagouMes = doMes.filter((t) => t.type === "despesa" && t.conta === conta.id).reduce((s, t) => s + t.valor, 0);
-  const reembolsadoMes = doMes.filter((t) => t.type === "transferencia").reduce((s, t) => s + efeito(t), 0);
+  // dinheiro que ele mandou para outra conta da empresa também é valor pago por ele, não reembolso negativo
+  const pagouMes = doMes.filter((t) => (t.type === "despesa" && t.conta === conta.id) || (t.type === "transferencia" && t.contaOrigem === conta.id)).reduce((s, t) => s + t.valor, 0);
+  const reembolsadoMes = doMes.filter((t) => t.type === "transferencia" && t.contaDestino === conta.id).reduce((s, t) => s + t.valor, 0);
   const saldo = (conta.saldoInicial || 0) + validas.filter((t) => t.date < prox).reduce((s, t) => s + efeito(t), 0);
   const arred = Math.round(saldo * 100) / 100;
   let titulo, valor, cor, nota;
@@ -3903,7 +3918,7 @@ export default function App() {
         supabase.from("profiles").select("*").order("name"),
         supabase.from("accounts").select("*").order("created_at"),
         supabase.from("categories").select("*").order("name"),
-        supabase.from("transactions").select("*").order("date", { ascending: false }),
+        fetchAllTransactions(),
         supabase.from("despesas_previstas").select("*").order("data_vencimento"),
         supabase.from("revenue_forecast").select("*").order("data_prevista_recebimento"),
         supabase.from("recurring_expenses").select("*").order("dia_vencimento"),
