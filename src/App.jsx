@@ -4462,6 +4462,14 @@ export default function App() {
             {role.canLancar && !["folha", "funcionarios", "horas-extras", "documentos-rh", "acordos", "dashboard-rh", "pagamentos-abertos", "config", "categorias", "extrato-bancario"].includes(tab) && <Btn variant="gold" icon={Plus} onClick={() => openQuick("despesa")}>Novo lançamento</Btn>}
           </div>
 
+          <div role="status" className="mb-4 p-4 rounded-xl flex items-start gap-3 fin-no-print" style={{ background: "#FFF1C9", border: "1px solid #D79B00", color: "#4A3500" }}>
+            <AlertCircle size={20} className="shrink-0 mt-0.5" />
+            <div className="text-sm">
+              <p className="font-semibold">Fechamento do ano: Conta Deivid em conferência</p>
+              <p className="mt-1">Para fechar 2026, o Deivid vai conferir o extrato do banco com o extrato do sistema. Até terminar, o saldo dessa conta pode mudar.</p>
+            </div>
+          </div>
+
           {errorBanner && <Card className="mb-4" style={{ background: "var(--red-soft)", border: "none" }}><p className="text-sm" style={{ color: "var(--red)" }}>{errorBanner}</p></Card>}
 
           {tab === "dashboard" && <DashboardView accounts={accounts} transactions={transactions} engine={engine} onQuickAction={openQuick} role={role} categories={categories} despesasPrevistas={despesasPrevistas} contasReceber={contasReceber} recurringExpenses={recurringExpenses} haverCreditos={haverCreditos} onAddHaver={addHaverCredito} onDeleteHaver={deleteHaverCredito} />}
